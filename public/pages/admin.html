@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | UrbanZaika</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .sql-snippet {
+            background: #F3F4F6;
+            padding: 1rem;
+            border-left: 4px solid var(--primary-color);
+            border-radius: var(--radius-sm);
+            font-family: 'Courier New', Courier, monospace;
+            margin-bottom: 1rem;
+            color: #374151;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+        }
+        .table-wrapper {
+            overflow-x: auto;
+            margin-bottom: 2rem;
+            background: var(--surface-color);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+            padding: 1px; /* contain inner border */
+        }
+        table {
+            border: none;
+            box-shadow: none;
+            margin-bottom: 0;
+            border-radius: 0;
+        }
+        th, td {
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/index.html" class="brand-logo">UrbanZaika <span style="font-size: 1rem; color: var(--text-muted); font-weight:400;">Admin</span></a>
+        <div class="nav-right" id="auth-links">
+            <button id="theme-toggle-btn" class="theme-btn" onclick="toggleTheme()">☀️</button>
+            <a href="/index.html">Back to Site</a>
+        </div>
+    </nav>
+
+    <main>
+        <div class="dashboard-header">
+            <div>
+                <h1 style="margin-bottom: 0.2rem;">Database Overview</h1>
+                <p style="color: var(--text-muted); margin: 0;">Live execution of underlying SQL queries</p>
+            </div>
+            <button class="btn" onclick="location.reload()">Refresh Data</button>
+        </div>
+        
+        <h2 class="section-title">Complex Analytical Queries</h2>
+        <div class="surface-box" style="margin-bottom: 3rem;">
+            <h3>Users with at least one order</h3>
+            <div class="sql-snippet">SELECT name, email FROM Users WHERE user_id IN (SELECT DISTINCT user_id FROM Orders);</div>
+            <div id="active-users-container" class="table-wrapper"></div>
+
+            <h3 style="margin-top: 2.5rem;">Restaurants with more than 1 order</h3>
+            <div class="sql-snippet">SELECT r.name, COUNT(o.order_id) as total_orders FROM Restaurants r INNER JOIN Orders o ON r.restaurant_id = o.restaurant_id GROUP BY r.restaurant_id, r.name HAVING total_orders > 1;</div>
+            <div id="popular-restaurants-container" class="table-wrapper"></div>
+        </div>
+
+        <h2 class="section-title">Raw Table Dumps</h2>
+        <div id="tables-container">
+            <!-- Table data loaded here -->
+        </div>
+    </main>
+
+    <script src="/js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const data = await apiFetch('/api/admin/dashboard');
+                
+                document.getElementById('active-users-container').innerHTML = createHtmlTable(data.queries.activeUsers);
+                document.getElementById('popular-restaurants-container').innerHTML = createHtmlTable(data.queries.popularRestaurants);
+
+                const container = document.getElementById('tables-container');
+                data.tables.forEach(tableData => {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'surface-box';
+                    wrapper.style.marginBottom = '2rem';
+                    
+                    wrapper.innerHTML = `
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                            <h3 style="margin:0;">${tableData.tableName}</h3>
+                            <span style="background:var(--primary-gradient); color:white; padding:4px 10px; border-radius:50px; font-weight:bold; font-size:0.8rem;">COUNT(${tableData.count})</span>
+                        </div>
+                        <div class="sql-snippet">SELECT * FROM ${tableData.tableName};</div>
+                        <div class="table-wrapper">
+                            ${createHtmlTable(tableData.data)}
+                        </div>
+                    `;
+                    container.appendChild(wrapper);
+                });
+
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to load dashboard data.", "error");
+            }
+        });
+
+        function createHtmlTable(dataArray) {
+            if (!dataArray || dataArray.length === 0) return '<p style="padding: 1rem; color:var(--text-muted); margin:0;">No records found.</p>';
+            
+            const columns = Object.keys(dataArray[0]);
+            
+            let html = '<table><thead><tr>';
+            columns.forEach(col => { html += `<th>${col}</th>`; });
+            html += '</tr></thead><tbody>';
+            
+            dataArray.forEach(row => {
+                html += '<tr>';
+                columns.forEach(col => {
+                    html += `<td>${row[col] !== null ? row[col] : '<span style="color:#9CA3AF;">NULL</span>'}</td>`;
+                });
+                html += '</tr>';
+            });
+            
+            html += '</tbody></table>';
+            return html;
+        }
+    </script>
+</body>
+</html>

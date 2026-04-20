@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Checkout | UrbanZaika</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .checkout-layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+        @media (max-width: 900px) {
+            .checkout-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+        .step-card {
+            background: var(--surface-color);
+            border-radius: var(--radius-md);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+        }
+        .step-card h3 {
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+            color: var(--text-dark);
+        }
+        .summary-card {
+            background: var(--surface-color);
+            position: sticky;
+            top: 100px;
+            border-radius: var(--radius-md);
+            padding: 2rem;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/index.html" class="brand-logo">UrbanZaika</a>
+        <div class="nav-center"></div>
+        <div class="nav-right" id="auth-links">
+            <button id="theme-toggle-btn" class="theme-btn" onclick="toggleTheme()">☀️</button>
+            <a href="/index.html">Home</a>
+            <a href="/orders.html">Orders</a>
+        </div>
+    </nav>
+
+    <main>
+        <div class="checkout-layout">
+            <div id="checkout-flow" class="hidden">
+                <!-- Step 1 -->
+                <div class="step-card">
+                    <h3>1. Select Delivery Address</h3>
+                    <div class="form-group">
+                        <select id="address-select">
+                            <!-- Addresses -->
+                        </select>
+                    </div>
+                    
+                    <div style="margin: 1.5rem 0; text-align: center; color: var(--text-muted); font-size: 0.9rem; font-weight:600;">OR ADD NEW</div>
+                    
+                    <div style="display:flex; gap:10px;">
+                        <input type="text" id="new-street" class="form-group input" placeholder="Street Address" style="flex:2; padding:0.8rem; border:1px solid var(--border-color); border-radius: var(--radius-sm);">
+                        <input type="text" id="new-city" placeholder="City" style="flex:1; padding:0.8rem; border:1px solid var(--border-color); border-radius: var(--radius-sm);">
+                        <input type="text" id="new-pincode" placeholder="Pincode" style="width:100px; padding:0.8rem; border:1px solid var(--border-color); border-radius: var(--radius-sm);">
+                    </div>
+                    <button class="btn btn-outline" style="margin-top:1rem;" onclick="saveAddress()">+ Save New Address</button>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="step-card">
+                    <h3>2. Payment Method</h3>
+                    <div class="form-group">
+                        <select id="payment-method">
+                            <option value="Credit Card">Credit/Debit Card</option>
+                            <option value="UPI">UPI / Netbanking</option>
+                            <option value="COD">Cash on Delivery (COD)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="step-card" style="grid-column: 1 / -1; max-width: 600px; margin: 0 auto; width: 100%;">
+                <div style="text-align: center; padding: 3rem 0;">
+                    <h2 style="color: var(--text-muted);">Your cart is empty</h2>
+                    <p>Good food is always cooking! Go ahead, order some yummy items from the menu.</p>
+                    <button class="btn" style="margin-top:1rem;" onclick="window.location.href='/index.html'">Explore Restaurants</button>
+                </div>
+            </div>
+
+            <!-- Step 3: Summary -->
+            <div class="summary-card hidden" id="summary-card">
+                <div style="margin-bottom: 1.5rem; border-bottom: 1px dashed var(--border-color); padding-bottom: 0.5rem;">
+                    <h3 style="margin:0; border:none; padding:0;">Order Summary</h3>
+                </div>
+                <div id="cart-items-list" style="margin-bottom: 1.5rem;">
+                    <!-- Items -->
+                </div>
+                
+                <div style="border-top: 1px dashed var(--border-color); padding-top: 1rem; margin-bottom: 1rem; color:var(--text-muted); font-size:0.9rem;">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+                        <span>Item Total</span>
+                        <span id="sub-total">₹0.00</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+                        <span>Delivery Fee</span>
+                        <span style="color: #259B24;">FREE</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:0.8rem;">
+                        <span>Platform Fee</span>
+                        <span>₹5.00</span>
+                    </div>
+                </div>
+
+                <div style="border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); padding: 1rem 0; margin-bottom: 1.5rem;">
+                    <div style="display:flex; justify-content:space-between; font-weight: 800; font-size: 1.2rem;">
+                        <span>TO PAY</span>
+                        <span id="grand-total">₹0.00</span>
+                    </div>
+                </div>
+
+                <button id="place-order-btn" class="btn" style="width: 100%; padding: 1.1rem; font-size: 1.1rem; border-radius:12px;" onclick="placeOrder()">Place Order</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Zomato Style Animated Success Overlay -->
+    <div id="success-overlay">
+        <div class="success-check">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#259B24" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style="width:40px; height:40px;">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+        </div>
+        <h1 style="color:white; margin:0;">Order Placed!</h1>
+        <p style="color:white; opacity:0.9;">Redirecting to your orders...</p>
+    </div>
+
+    <script src="/js/main.js"></script>
+    <script>
+        let totalAmount = 0;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Global checkSession in main.js will handle redirect if not logged in
+            // Wait briefly to ensure redirect fires if unauthenticated
+            setTimeout(() => {
+                if (window.location.pathname.includes('cart.html')) {
+                    renderCart();
+                    loadAddresses();
+                }
+            }, 50);
+        });
+
+        function renderCart() {
+            const cart = getCart();
+            const container = document.getElementById('cart-items-list');
+            
+            if (cart.length === 0) {
+                document.getElementById('checkout-flow').classList.add('hidden');
+                document.getElementById('summary-card').classList.add('hidden');
+                document.getElementById('empty-state').classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('checkout-flow').classList.remove('hidden');
+            document.getElementById('summary-card').classList.remove('hidden');
+            document.getElementById('empty-state').classList.add('hidden');
+
+            totalAmount = 0;
+            container.innerHTML = '';
+
+            cart.forEach(item => {
+                const itemTotal = item.price * item.quantity;
+                totalAmount += itemTotal;
+                
+                container.innerHTML += `
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1rem;">
+                        <span style="flex:1; padding-right:10px; font-weight:500; display:flex; align-items:center;">
+                            <span style="cursor:pointer; background:var(--border-color); color:var(--text-dark); width:20px; height:20px; display:inline-flex; align-items:center; justify-content:center; border-radius:4px; margin-right:8px; font-weight:bold; user-select:none; transition:background 0.2s ease;" onmouseover="this.style.background='var(--primary-color)'; this.style.color='white';" onmouseout="this.style.background='var(--border-color)'; this.style.color='var(--text-dark)';" onclick="decrementItem(${item.dishId})">-</span>
+                            <span style="display:inline-block; width:12px; height:12px; border:1px solid #259B24; margin-right:6px;"></span>
+                            ${item.name} <span style="color:var(--text-muted);font-weight:400;font-size:0.85rem; margin-left:4px;">x${item.quantity}</span>
+                        </span>
+                        <span style="font-weight:600;">₹${itemTotal.toFixed(2)}</span>
+                    </div>
+                `;
+            });
+
+            container.innerHTML += `
+                <div style="text-align:center; margin-top: 1rem; border-top: 1px dashed var(--border-color); padding-top: 1rem;">
+                    <button onclick="triggerClearCart()" class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.9rem; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; gap:8px; color: var(--text-muted); border-color: var(--border-color); transition: all 0.2s;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6V20a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                        Empty Cart
+                    </button>
+                </div>
+            `;
+
+            document.getElementById('sub-total').textContent = `₹${totalAmount.toFixed(2)}`;
+            const grandTotal = totalAmount + 5; // adding fixed platform fee
+            document.getElementById('grand-total').textContent = `₹${grandTotal.toFixed(2)}`;
+        }
+
+        function decrementItem(dishId) {
+            let cart = getCart();
+            const existing = cart.find(c => c.dishId === dishId);
+            if (existing) {
+                if (existing.quantity > 1) {
+                    existing.quantity -= 1;
+                } else {
+                    cart = cart.filter(c => c.dishId !== dishId);
+                }
+                setCart(cart);
+                renderCart();
+            }
+        }
+
+        function triggerClearCart() {
+            clearCart();
+            renderCart();
+        }
+
+        async function loadAddresses() {
+            try {
+                const addresses = await apiFetch('/api/cart/addresses');
+                const select = document.getElementById('address-select');
+                select.innerHTML = '';
+                if(addresses.length === 0) {
+                    select.innerHTML = '<option value="">No saved addresses found</option>';
+                    return;
+                }
+                addresses.forEach(add => {
+                    const opt = document.createElement('option');
+                    opt.value = add.address_id;
+                    opt.textContent = `${add.street}, ${add.city} - ${add.pincode}`;
+                    select.appendChild(opt);
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function saveAddress() {
+            const street = document.getElementById('new-street').value;
+            const city = document.getElementById('new-city').value;
+            const pincode = document.getElementById('new-pincode').value;
+
+            if(!street || !city || !pincode) return showToast("Please fill all address fields", "error");
+
+            try {
+                await apiFetch('/api/cart/addresses', {
+                    method: 'POST',
+                    body: { street, city, pincode }
+                });
+                showToast('Address saved successfully!', 'success');
+                document.getElementById('new-street').value = '';
+                document.getElementById('new-city').value = '';
+                document.getElementById('new-pincode').value = '';
+                loadAddresses();
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        async function placeOrder() {
+            const cart = getCart();
+            const addressId = document.getElementById('address-select').value;
+            const paymentMethod = document.getElementById('payment-method').value;
+
+            if (cart.length === 0) return showToast('Cart is empty', 'error');
+            if (!addressId) return showToast('Please select a delivery address', 'error');
+
+            const orderData = {
+                restaurantId: cart[0].restaurantId,
+                addressId: parseInt(addressId),
+                items: cart.map(c => ({ dishId: c.dishId, quantity: c.quantity, price: c.price })),
+                totalAmount: totalAmount + 5, // including platform fee
+                paymentMethod: paymentMethod
+            };
+
+            try {
+                const btn = document.getElementById('place-order-btn');
+                const originalText = btn.textContent;
+                btn.textContent = 'Processing...';
+                btn.disabled = true;
+
+                await apiFetch('/api/orders', {
+                    method: 'POST',
+                    body: orderData
+                });
+                
+                clearCart();
+                
+                // Lock scroll to prevent scrolling
+                document.body.style.overflow = 'hidden';
+                
+                // Play Zomato-style success chime
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const playNode = (freq, time, dur) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.value = freq;
+                        gain.gain.setValueAtTime(0, time);
+                        gain.gain.linearRampToValueAtTime(0.3, time + 0.05);
+                        gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(time);
+                        osc.stop(time + dur);
+                    };
+                    const now = ctx.currentTime;
+                    playNode(1046.50, now, 0.4);      // C6
+                    playNode(1318.51, now + 0.15, 0.8); // E6
+                } catch(e) { /* ignore if audio unsupported */ }
+
+                // Show Animated Green Success Screen
+                const overlay = document.getElementById('success-overlay');
+                overlay.classList.add('active');
+                
+                setTimeout(() => {
+                    document.body.style.overflow = ''; // cleanup before redirect just in case
+                    window.location.href = '/orders.html';
+                }, 2500);
+            } catch (err) {
+                console.error(err);
+                if(btn) {
+                    btn.textContent = originalText;
+                    btn.disabled = false;
+                }
+            }
+        }
+    </script>
+</body>
+</html>

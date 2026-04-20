@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UrbanZaika | Premium Food Delivery</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/index.html" class="brand-logo">UrbanZaika</a>
+        <div class="nav-center">
+            <input type="text" class="search-bar" id="global-search" placeholder="Search for restaurants, cuisines...">
+        </div>
+        <div class="nav-right" id="auth-links">
+            <button id="theme-toggle-btn" class="theme-btn" onclick="toggleTheme()">☀️</button>
+            <span id="user-greeting" class="hidden" style="color: var(--primary-color); font-weight: 600;"></span>
+            <a href="/index.html" style="color: var(--primary-color);">Home</a>
+            <a href="/cart.html">Cart</a>
+            <a href="/orders.html">Orders</a>
+            <a href="/login.html" id="nav-login">Sign In</a>
+            <a href="/register.html" id="nav-register">Sign Up</a>
+            <a href="#" id="nav-logout" class="hidden">Logout</a>
+        </div>
+    </nav>
+
+    <div class="hero">
+        <div>
+            <h1>Delicious food, delivered to your doorstep</h1>
+            <p>Discover the best restaurants, cafes, and cuisines in your city. Order online for lightning fast delivery.</p>
+            <br>
+            <button class="btn" onclick="document.getElementById('restaurants-container').scrollIntoView({behavior: 'smooth'})">Order Now</button>
+        </div>
+    </div>
+
+    <main>
+        <h2 class="section-title">Inspiration for your first order</h2>
+        <div class="categories">
+            <div class="category-card" onclick="document.getElementById('global-search').value = 'Pizza'; loadRestaurants()">
+                <span>🍕</span>
+                <p>Pizza</p>
+            </div>
+            <div class="category-card" onclick="document.getElementById('global-search').value = 'Burger'; loadRestaurants()">
+                <span>🍔</span>
+                <p>Burgers</p>
+            </div>
+            <div class="category-card" onclick="document.getElementById('global-search').value = 'Indian'; loadRestaurants()">
+                <span>🍛</span>
+                <p>Biryani</p>
+            </div>
+            <div class="category-card" onclick="document.getElementById('global-search').value = 'Dessert'; loadRestaurants()">
+                <span>🍰</span>
+                <p>Desserts</p>
+            </div>
+            <div class="category-card" onclick="document.getElementById('global-search').value = 'Italian'; loadRestaurants()">
+                <span>🍝</span>
+                <p>Italian</p>
+            </div>
+            <div class="category-card" onclick="document.getElementById('global-search').value = ''; loadRestaurants()">
+                <span>🍽️</span>
+                <p>All</p>
+            </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+            <h2 class="section-title" style="margin-bottom:0;">Top brands for you</h2>
+            
+            <div style="display:flex; align-items:center; background:var(--surface-color); padding: 8px 16px; border-radius: 50px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+                <span style="font-weight:600; font-size:0.9rem; color: var(--text-dark);">Veg Only Mode</span>
+                <label class="switch">
+                    <input type="checkbox" id="veg-mode-index" onchange="toggleGlobalVegMode(this.checked)">
+                    <span class="slider round"></span>
+                </label>
+            </div>
+        </div>
+        <br>
+        <div id="restaurants-container" class="card-container">
+            <!-- Restaurants will be loaded here -->
+        </div>
+    </main>
+
+    <script src="/js/main.js"></script>
+    <script>
+        async function loadRestaurants() {
+            const searchQuery = document.getElementById('global-search').value.toLowerCase();
+            
+            let url = '/api/restaurants';
+            
+            try {
+                const restaurants = await apiFetch(url);
+                const container = document.getElementById('restaurants-container');
+                container.innerHTML = '';
+                
+                restaurants.forEach(r => {
+                    // Client-side generic filtering for the mock UI
+                    if(searchQuery && !r.cuisine_type.toLowerCase().includes(searchQuery) && !r.name.toLowerCase().includes(searchQuery)) {
+                        return;
+                    }
+
+                    // Auto-generate some pseudo images based on cuisine
+                    let bgColor = '#FFD4C4';
+                    let emoji = '🍲';
+                    if(r.cuisine_type === 'Italian') { bgColor = '#fcd34d'; emoji = '🍕'; }
+                    if(r.cuisine_type === 'American') { bgColor = '#fecaca'; emoji = '🍔'; }
+                    if(r.cuisine_type === 'Indian') { bgColor = '#fed7aa'; emoji = '🍛'; }
+
+                    const card = document.createElement('div');
+                    card.className = 'restaurant-card';
+                    card.innerHTML = `
+                        <div class="restaurant-image" style="background: ${bgColor}; display:flex; align-items:center; justify-content:center; font-size:4rem;">
+                            ${emoji}
+                        </div>
+                        <div class="restaurant-info">
+                            <div class="restaurant-meta">
+                                <h3 style="margin:0; color:var(--text-dark);">${r.name}</h3>
+                                <span class="rating-badge">⭐ ${r.rating}</span>
+                            </div>
+                            <div class="restaurant-meta" style="margin-bottom:0;">
+                                <span class="tags">${r.cuisine_type}</span>
+                                <span>₹200 for one</span>
+                            </div>
+                            <div style="margin-top:0.5rem; font-size:0.8rem; color:var(--text-muted)">
+                               📍 ${r.area} &nbsp;•&nbsp; ⏳ 25-30 mins
+                            </div>
+                        </div>
+                    `;
+                    card.onclick = () => {
+                        window.location.href = `/menu.html?id=${r.restaurant_id}&name=${encodeURIComponent(r.name)}&cuisine=${encodeURIComponent(r.cuisine_type)}&rating=${r.rating}&area=${encodeURIComponent(r.area)}`;
+                    };
+                    container.appendChild(card);
+                });
+
+                if(container.innerHTML === '') {
+                    container.innerHTML = '<p>No restaurants found matching your criteria.</p>';
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        function toggleGlobalVegMode(isEnabled) {
+            localStorage.setItem('veg_mode', isEnabled);
+            showToast(isEnabled ? '🟢 Veg Mode Activated' : '🍗 Showing All Items', 'success');
+            loadRestaurants(); // Reload just to feel responsive, Zomato flashes
+        }
+
+        document.getElementById('global-search').addEventListener('keyup', (e) => {
+            if(e.key === 'Enter') loadRestaurants();
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const isVeg = localStorage.getItem('veg_mode') === 'true';
+            document.getElementById('veg-mode-index').checked = isVeg;
+            loadRestaurants();
+        });
+    </script>
+</body>
+</html>
